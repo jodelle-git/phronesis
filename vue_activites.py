@@ -19,7 +19,8 @@ if d.empty:
 else:
     d = d.assign(Mois=d.month.map(lambda m: rules.MOIS[m - 1].capitalize()))
     fig = px.line(d, x="Mois", y="value", color="rubric", markers=True,
-                  category_orders={"Mois": [m.capitalize() for m in rules.MOIS]}, labels={"value": "Total du mois", "rubric": ""})
+                  category_orders={"Mois": [m.capitalize() for m in rules.MOIS]}, labels={"value": "Total du mois", "rubric": ""},
+                  color_discrete_sequence=["#2F6B5A", "#C9A24A", "#3B7CA8", "#C8553D"])
     fig.update_layout(height=340, margin=dict(l=0, r=0, t=10, b=0), legend=dict(orientation="h", y=-0.25), plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig, width="stretch")
     pv = d.pivot_table(index="Mois", columns="rubric", values="value", aggfunc="sum").reindex(

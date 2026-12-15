@@ -15,9 +15,9 @@ st.subheader("Où en est ma commune ?")
 k = rules.kpis(df)
 c = st.columns(5)
 with c[0]: ui.kpi("Projets", k["total"], "au total")
-with c[1]: ui.kpi("En cours", k["en_cours"], "réalisations et actions")
-with c[2]: ui.kpi("Terminés", k["recep"], "réceptionnés ou réalisés", "ok")
-with c[3]: ui.kpi("Avancement global", "%d %%" % k["avancement"], "moyenne des projets")
+with c[1]: ui.kpi("En cours", k["en_cours"], "travaux et actions")
+with c[2]: ui.kpi("Terminés", k["recep"], "achevés", "ok")
+with c[3]: ui.kpi("Avancement global", "%d %%" % k["avancement"], "moyenne")
 with c[4]: ui.kpi("Alertes", len(alerts), "%d urgente(s)" % int((alerts.Niveau == "Urgent").sum()) if len(alerts) else "rien à signaler", "warn" if len(alerts) else "ok")
 
 DIMS = {"Secteur": "sector", "Domaine": "domain", "Programme": "programme", "Localité": "locality", "Partenaire": "partner"}

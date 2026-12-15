@@ -11,6 +11,8 @@ CSS = """
 [data-testid="stSidebar"] * {color:#EEF3EF;}
 [data-testid="stSidebar"] .stButton button {background:transparent;border:1px solid #6C9A8B;color:#EEF3EF;}
 .block-container {padding-top:1.6rem; max-width:1250px;}
+[data-testid="stToolbar"],[data-testid="stDecoration"] {display:none !important;}
+.kpi {min-height:128px;}
 .kpi {background:#fff;border:1px solid #DDD8C8;border-radius:12px;padding:14px 16px;}
 .kpi .l {font-size:.82rem;color:#6B756F;margin-bottom:2px;}
 .kpi .v {font-size:2rem;font-weight:700;color:#1F4A3E;line-height:1.1;}

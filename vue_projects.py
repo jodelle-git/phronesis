@@ -9,7 +9,7 @@ sectors, progs, locs = db.load_ref("sector"), db.load_ref("programme"), db.load_
 doms = db.load_domains()
 partners, providers = db.load_ref("partner"), db.load_ref("provider")
 SHOW_COST = str(db.secret("SHOW_COST", "true")).lower() != "false"
-ui.header("Projets", "Chaque projet appartient à un secteur, un programme et une localité.")
+ui.header("Projets", "Chaque élément appartient à un domaine d'action et à un programme. La localité est facultative.")
 
 
 def idx(table, value):
@@ -95,11 +95,11 @@ with tab_new:
 with tab_list:
     if st.session_state.get("flash"):
         st.success(st.session_state.pop("flash"))
-    a, b, c, d = st.columns([2, 1.3, 1.3, 1.2])
+    a, b, c, d = st.columns([2, 1.3, 1.3, 1.4])
     q = a.text_input("Rechercher", placeholder="Intitulé, localité…")
-    fs = b.multiselect("Secteur", sorted(df.sector.dropna().unique()))
-    ft = c.multiselect("Statut", db.STATUSES)
-    only_alert = d.toggle("Seulement les alertes")
+    fs = b.multiselect("Secteur", sorted(df.sector.dropna().unique()), placeholder="Tous")
+    ft = c.multiselect("Statut", db.STATUSES, placeholder="Tous")
+    only_alert = d.toggle("Alertes seules")
     f = df.copy()
     if q: f = f[f.title.str.contains(q, case=False, na=False) | f.locality.str.contains(q, case=False, na=False)]
     if fs: f = f[f.sector.isin(fs)]
@@ -109,9 +109,9 @@ with tab_list:
     view = f[["title", "sector", "domain", "locality", "kind", "statut", "progress", "deadline"]].rename(columns={
         "title": "Projet", "sector": "Secteur", "domain": "Domaine", "locality": "Localité", "kind": "Type", "statut": "Statut",
         "progress": "Avancement", "deadline": "Échéance"})
+    view["Échéance"] = view["Échéance"].dt.strftime("%d/%m/%Y").fillna("—")
     sel = st.dataframe(view, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row", height=300,
-                       column_config={"Avancement": st.column_config.ProgressColumn("Avancement", min_value=0, max_value=100, format="%d %%"),
-                                      "Échéance": st.column_config.DateColumn("Échéance", format="DD/MM/YYYY")})
+                       column_config={"Avancement": st.column_config.ProgressColumn("Avancement", min_value=0, max_value=100, format="%d %%")})
     st.caption("%d projet(s). Cliquez sur une ligne pour ouvrir la fiche." % len(f))
     rows = sel.selection.rows
     if rows:

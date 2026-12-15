@@ -16,7 +16,7 @@ except Exception as e:
     st.caption("Type d'erreur : %s. Corrigez le secret DATABASE_URL dans les paramètres de l'hébergement." % type(e).__name__)
     st.stop()
 
-st.logo("commune.png")
+st.logo("commune.png", size="large")
 with st.sidebar:
     st.markdown("**Phronesis Commune**")
     st.caption("Mairie de Nkongsamba 1er")

@@ -22,6 +22,10 @@ def _esc(x):
     return str(x if x is not None and not (isinstance(x, float) and pd.isna(x)) else "").replace("&", "&amp;").replace("<", "&lt;")
 
 
+def _v(x, d="—"):
+    return d if (x is None or (isinstance(x, float) and pd.isna(x)) or x == "") else x
+
+
 def _date(x):
     return x.strftime("%d/%m/%Y") if pd.notna(x) else "—"
 
@@ -69,10 +73,10 @@ def dashboard_pdf(df, alerts):
     s = []
     _head(s, "Rapport du tableau de bord", "Commune de Nkongsamba 1er · situation au %s" % db.today().strftime("%d/%m/%Y"))
     s.append(Paragraph("1. Où en est la commune ?", H2))
-    s.append(_table([["Projets", "En cours", "Réceptionnés", "Programmés", "Avancement global"],
+    s.append(_table([["Projets", "En cours", "Terminés", "Programmés", "Avancement global"],
                      [k["total"], k["en_cours"], k["recep"], k["programme"], "%d %%" % k["avancement"]]], [34 * mm] * 5))
     s.append(Spacer(1, 6))
-    rows = [["Secteur", "Projets", "En cours", "Réceptionnés", "Avancement moyen"]]
+    rows = [["Secteur", "Projets", "En cours", "Terminés", "Avancement moyen"]]
     for sec, g in df.groupby(df.sector.fillna("Non renseigné")):
         rows.append([sec, len(g), int((g.status == "En cours").sum()), int((g.status == "Réceptionné").sum()), "%d %%" % round(g.progress.mean())])
     s.append(_table(rows, [64 * mm, 24 * mm, 26 * mm, 30 * mm, 26 * mm]))
@@ -89,7 +93,7 @@ def dashboard_pdf(df, alerts):
     else:
         rows = [["Mois", "Projet", "Localité", "Statut", "Avancement"]]
         for r in pia.itertuples():
-            rows.append(["%s %d" % (rules.MOIS[int(r.pia_month) - 1], int(r.pia_year)), r.title, r.locality or "Toute la commune", db.status_label(r.status, r.kind), "%d %%" % r.progress])
+            rows.append(["%s %d" % (rules.MOIS[int(r.pia_month) - 1], int(r.pia_year)), r.title, _v(r.locality, "Toute la commune"), db.status_label(r.status, r.kind), "%d %%" % r.progress])
         s.append(_table(rows, [27 * mm, 60 * mm, 30 * mm, 24 * mm, 29 * mm]))
     doc.build(s, onFirstPage=_footer, onLaterPages=_footer)
     return buf.getvalue()
@@ -105,10 +109,10 @@ def project_pdf(row, logs, alerts_for):
     s.append(Paragraph("Statut : <b>%s</b> · Avancement : <b>%d %%</b>" % (_esc(db.status_label(row.status, row.kind)), row.progress), B))
     s.append(Paragraph("Identification", H2))
     info = [["Secteur et domaine", "%s · %s" % (row.sector, row.domain)], ["Type", row.kind], ["Programme", row.programme],
-            ["Localité", "%s (%s)" % (row.locality, row.locality_kind) if row.locality else "Toute la commune"],
+            ["Localité", "%s (%s)" % (row.locality, row.locality_kind) if pd.notna(row.locality) else "Toute la commune"],
             ["Année et mois du PIA", ("%s %d" % (rules.MOIS[int(row.pia_month) - 1], int(row.pia_year))) if pd.notna(row.pia_year) and pd.notna(row.pia_month) else "Non inscrit"],
             ["Échéance", _date(row.deadline)], ["Porteur", row.porteur], ["Source de financement (étiquette)", row.funding_label],
-            ["Partenaires", row.partners or "—"], ["Prestataire", row.provider or "—"],
+            ["Partenaires", row.partners or "—"], ["Prestataire", _v(row.provider)],
             ["Période du prestataire", "%s au %s (%s)" % (_date(row.provider_start), _date(row.provider_end), row.provider_state or "—")]]
     if pd.notna(row.est_cost):
         info.append(["Coût estimatif indicatif", "{:,.0f} FCFA (indicatif)".format(row.est_cost).replace(",", " ")])
@@ -117,7 +121,7 @@ def project_pdf(row, logs, alerts_for):
     if row.indicator_name:
         s.append(_table([["Indicateur", "Unité", "Cible", "Atteint"],
                          [row.indicator_name, row.indicator_unit, "%g" % row.indicator_target if pd.notna(row.indicator_target) else "—",
-                          "%g" % row.indicator_value if pd.notna(row.indicator_value) else "—"]], [80 * mm, 25 * mm, 30 * mm, 35 * mm]))
+                          "%g" % row.indicator_value if (pd.notna(row.indicator_value) and (row.indicator_value > 0 or row.status == "Réceptionné")) else "non mesuré"]], [80 * mm, 25 * mm, 30 * mm, 35 * mm]))
     else:
         s.append(Paragraph("Aucun indicateur renseigné.", B))
     s.append(Paragraph("Alertes", H2))
