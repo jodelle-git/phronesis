@@ -10,7 +10,7 @@ BLOCAGE_S = 60
 
 def _check(username, password):
     user = db.secret("MAYOR_USERNAME", "maire")
-    h = db.secret("MAYOR_PASSWORD_HASH")
+    h = str(db.secret("MAYOR_PASSWORD_HASH") or "").strip()
     if not h:
         return None
     ok_user = (username or "").strip().lower() == str(user).lower()
@@ -54,6 +54,10 @@ def require_login():
                     st.session_state["lock_until"] = time.time() + BLOCAGE_S
                     st.session_state["fails"] = 0
                 st.error("Identifiants incorrects.")
+        with st.expander("Aide à la connexion"):
+            r = db.config_report()
+            st.markdown("- Mot de passe enregistré : **%s**" % ("oui, %d caractères%s" % (r["hash_len"], "" if r["hash_len"] == 60 and r["hash_prefix_ok"] else " (attendu : 60, commençant par $2b$)") if r["hash_present"] else "non"))
+            st.markdown("- Base de données : **%s**" % ("adresse invalide : " + r["db_hint"] if not r["db_ok"] else "PostgreSQL" if r["db_kind"] == "postgres" else "locale (non durable en ligne)"))
     return False
 
 

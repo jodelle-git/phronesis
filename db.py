@@ -150,13 +150,55 @@ def status_label(status, kind):
     return "Réalisé" if (status == "Réceptionné" and kind == "Action") else status
 
 
+def _clean_url(url):
+    """Nettoie une adresse de base : espaces, guillemets, préfixe « psql », mot de passe à caractères spéciaux."""
+    from urllib.parse import quote, unquote
+    u = (url or "").strip().strip("\"'").strip()
+    if u.lower().startswith("psql "):
+        u = u[5:].strip().strip("\"'").strip()
+    for old in ("postgresql+psycopg2://", "postgresql://", "postgres://"):
+        if u.startswith(old):
+            rest = u[len(old):]
+            if "@" in rest:
+                cred, host = rest.rsplit("@", 1)
+                if ":" in cred:
+                    user, pw = cred.split(":", 1)
+                    cred = quote(unquote(user), safe="") + ":" + quote(unquote(pw), safe="")
+                rest = cred + "@" + host
+            return "postgresql+psycopg2://" + rest
+    return u
+
+
+def config_report():
+    """Diagnostic SANS secret : indique seulement ce qui est présent et si le format est plausible."""
+    from sqlalchemy.engine import make_url
+    h = str(secret("MAYOR_PASSWORD_HASH") or "").strip()
+    raw = secret("DATABASE_URL")
+    rep = {"hash_present": bool(h), "hash_len": len(h), "hash_prefix_ok": h.startswith("$2"),
+           "db_set": bool(raw), "db_kind": "sqlite", "db_ok": True, "db_hint": ""}
+    if raw:
+        u = _clean_url(raw)
+        try:
+            make_url(u)
+            rep["db_kind"] = "postgres" if u.startswith("postgresql") else "autre"
+            rep["db_ok"] = u.startswith("postgresql")
+            if not rep["db_ok"]:
+                rep["db_hint"] = "L'adresse doit commencer par postgresql://"
+        except Exception:
+            rep["db_ok"] = False
+            r = str(raw)
+            hints = []
+            if not r.strip().lower().startswith(("postgres", "psql")): hints.append("elle ne commence pas par postgresql://")
+            if "(" in r or ")" in r: hints.append("elle contient des parenthèses (texte d'exemple non remplacé ?)")
+            if " " in r.strip(): hints.append("elle contient des espaces")
+            rep["db_hint"] = "; ".join(hints) or "format non reconnu"
+    return rep
+
+
 @st.cache_resource(show_spinner=False)
 def get_engine():
-    url = secret("DATABASE_URL") or "sqlite:///phronesis_commune.db"
-    if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql+psycopg2://", 1)
-    elif url.startswith("postgresql://"):
-        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    raw = secret("DATABASE_URL")
+    url = _clean_url(raw) if raw else "sqlite:///phronesis_commune.db"
     kw = {"pool_pre_ping": True}
     if url.startswith("sqlite"):
         kw["connect_args"] = {"check_same_thread": False}
@@ -185,8 +227,11 @@ def audit(s, action, detail=""):
 
 
 def log_event(action, detail=""):
-    with session() as s:
-        audit(s, action, detail)
+    try:
+        with session() as s:
+            audit(s, action, detail)
+    except Exception:
+        pass  # le journal ne doit jamais bloquer la connexion
 
 
 def clear():

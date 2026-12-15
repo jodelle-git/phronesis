@@ -7,7 +7,14 @@ import auth, db, seed, ui
 ui.setup()
 if not auth.require_login():
     st.stop()
-seed.ensure_seed()
+try:
+    seed.ensure_seed()
+except Exception as e:
+    r = db.config_report()
+    st.error("La base de données n'est pas joignable.")
+    st.markdown("- Adresse de la base (secret DATABASE_URL) : **%s**" % ("adresse invalide : " + r["db_hint"] if not r["db_ok"] else "format correct, vérifier l'identifiant et le mot de passe dans l'adresse"))
+    st.caption("Type d'erreur : %s. Corrigez le secret DATABASE_URL dans les paramètres de l'hébergement." % type(e).__name__)
+    st.stop()
 
 st.logo("commune.png")
 with st.sidebar:
