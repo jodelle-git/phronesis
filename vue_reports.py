@@ -24,9 +24,10 @@ with t2:
     st.caption("Qui a changé quoi, et quand (200 dernières lignes).")
     a = db.load_audit()
     st.dataframe(a.rename(columns={"ts": "Date et heure", "action": "Action", "detail": "Détail"}), hide_index=True, width="stretch")
-    with st.expander("Administration de la démonstration"):
-        st.warning("Cette action efface toutes les données et recharge le jeu de démonstration fictif.")
-        if st.checkbox("Je confirme la réinitialisation"):
-            if st.button("Réinitialiser la démonstration"):
-                db.reset_demo()
-                st.rerun()
+    if not db.is_real():
+        with st.expander("Administration de la démonstration"):
+            st.warning("Cette action efface toutes les données et recharge le jeu de démonstration fictif.")
+            if st.checkbox("Je confirme la réinitialisation"):
+                if st.button("Réinitialiser la démonstration"):
+                    db.reset_demo()
+                    st.rerun()

@@ -123,7 +123,7 @@ def _sections_html():
             '<div class="grid">' + mods + '</div>'
             '<div class="sec-t">Comment ça marche</div><div class="sec-s">Quatre gestes simples, pensés pour un maire occupé.</div>'
             '<div class="steps">' + steps + '</div>'
-            '<div class="foot">Phronesis Commune · Version de démonstration · Les projets affichés sont fictifs</div>')
+            '<div class="foot">' + ("Phronesis Commune · Mairie de Nkongsamba 1er" if db.is_real() else "Phronesis Commune · Version de démonstration · Les projets affichés sont fictifs") + '</div>')
 
 
 def _check(username, password):

@@ -21,6 +21,11 @@ def today():
     return now().date()
 
 
+def is_real():
+    """APP_MODE = "reel" : espace de la mairie, sans aucune donnée fictive."""
+    return str(secret("APP_MODE", "demo")).strip().lower() in ("reel", "réel", "real")
+
+
 def secret(key, default=None):
     v = os.environ.get(key)
     if v:
@@ -418,6 +423,8 @@ def delete_ref(kind, rid):
 
 
 def reset_demo():
+    if is_real():
+        raise RuntimeError("Réinitialisation impossible dans l'espace réel.")
     import seed
     with session() as s:
         for M in (ActivityCount, ProjectPartner, ProgressLog, Project, Domain, Partner, Provider, Locality, Programme, Sector):

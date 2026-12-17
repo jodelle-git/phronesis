@@ -48,6 +48,18 @@ with tab_prog:
                 e = db.add_ref("domain", n, {"sector_id": int(parent)}) if parent else db.add_ref("sector", n)
                 st.error(e) if e else st.rerun()
 
+    with st.expander("Supprimer un programme ou un domaine inutilisé"):
+        kind_lbl = st.radio("Que supprimer ?", ["Programme", "Domaine"], horizontal=True)
+        kk = "programme" if kind_lbl == "Programme" else "domain"
+        tbl = db.load_ref(kk)
+        if tbl.empty:
+            st.caption("Rien à supprimer.")
+        else:
+            rid = st.selectbox("Élément", tbl.id, format_func=lambda x: tbl.set_index("id").name[x], key="plan_del")
+            if st.button("Supprimer", key="plan_del_btn"):
+                e = db.delete_ref(kk, rid)
+                st.error(e) if e else st.rerun()
+
 with tab_pia:
     years = sorted(set(df.pia_year.dropna().astype(int)) | {db.today().year, db.today().year + 1})
     y = st.selectbox("Année du PIA", years, index=years.index(db.today().year))

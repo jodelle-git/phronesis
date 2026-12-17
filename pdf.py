@@ -33,7 +33,7 @@ def _date(x):
 def _footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 7.5); canvas.setFillColor(MUTED)
-    canvas.drawString(18 * mm, 10 * mm, "Phronesis Commune · Mairie de Nkongsamba 1er · Document généré le %s · Données de démonstration" % db.today().strftime("%d/%m/%Y"))
+    canvas.drawString(18 * mm, 10 * mm, "Phronesis Commune · Mairie de Nkongsamba 1er · Document généré le %s%s" % (db.today().strftime("%d/%m/%Y"), "" if db.is_real() else " · Données de démonstration"))
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, "Page %d" % doc.page)
     canvas.restoreState()
 

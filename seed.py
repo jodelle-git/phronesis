@@ -72,6 +72,19 @@ P = [
 ]
 
 
+def run_structure():
+    """Espace réel : seulement la structure de la mairie (secteurs, domaines, programmes). Aucun projet."""
+    with db.session() as s:
+        sec = {n: db.Sector(name=n) for n in DOMAINS}
+        s.add_all(sec.values())
+        s.add_all([db.Programme(name=n, is_support=sp) for n, sp in PROGRAMMES])
+        s.flush()
+        for sc, names in DOMAINS.items():
+            for n in names:
+                s.add(db.Domain(name=n, sector_id=sec[sc].id))
+        s.add(db.AuditLog(ts=db.now(), action="Espace initialisé", detail="Structure de la mairie, sans projet"))
+
+
 def run():
     t = db.today()
     with db.session() as s:
@@ -130,7 +143,12 @@ def run():
 def ensure_seed():
     with db.session() as s:
         n = s.query(db.Project).count()
-    if n == 0:
+        n_sec = s.query(db.Sector).count()
+    if db.is_real():
+        if n_sec == 0:
+            run_structure()
+            db.clear()
+    elif n == 0:
         run()
         db.clear()
     return True
