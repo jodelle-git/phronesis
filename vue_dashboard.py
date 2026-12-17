@@ -54,6 +54,32 @@ if years:
                 labels={"n": "Projets", "status": "Statut"})
     f2.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), legend=dict(orientation="h", y=-0.3), plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(f2, width="stretch")
+
+    st.markdown("#### Exécution du PIA %d" % y)
+    inpia = df[(df.pia_year == y) | ((df.status == "Réceptionné") & (df.deadline.dt.year == y))]
+    if inpia.empty:
+        st.caption("Aucun projet au PIA %d." % y)
+    else:
+        n = len(inpia)
+        done = int((inpia.status == "Réceptionné").sum())
+        rate = int(round(100 * done / n))
+        avg = int(round(inpia.progress.mean()))
+        troubled = int(inpia.id.isin(alerts[alerts.Alerte.isin(["En retard", "Bloqué"])].project_id).sum())
+        c = st.columns(4)
+        with c[0]: ui.kpi("Projets au PIA", n, "prévus ou achevés en %d" % y)
+        with c[1]: ui.kpi("Achevés", done, "réceptionnés ou réalisés", "ok")
+        with c[2]: ui.kpi("Taux de réalisation", "%d %%" % rate, "achevés sur prévus")
+        with c[3]: ui.kpi("En retard ou bloqués", troubled, "à traiter en priorité" if troubled else "rien à signaler", "warn" if troubled else "ok")
+        st.progress(rate / 100, text="Taux de réalisation du PIA %d : %d %%. Avancement moyen des projets : %d %%." % (y, rate, avg))
+        g = inpia.assign(sector=inpia.sector.fillna("Non renseigné")).groupby("sector").agg(
+            Prévus=("id", "size"), Achevés=("status", lambda x: int((x == "Réceptionné").sum()))).reset_index()
+        g["Taux"] = (100 * g["Achevés"] / g["Prévus"]).round().astype(int)
+        f3 = px.bar(g, y="sector", x="Taux", orientation="h", text="Taux", range_x=[0, 100],
+                    labels={"sector": "", "Taux": "Taux de réalisation (%)"}, color_discrete_sequence=["#2F6B5A"])
+        f3.update_traces(texttemplate="%{text} %", textposition="outside")
+        f3.update_layout(height=max(220, 40 * len(g) + 80), margin=dict(l=0, r=20, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                         yaxis=dict(autorange="reversed"))
+        st.plotly_chart(f3, width="stretch")
 c1, c2 = st.columns(2)
 with c1:
     st.download_button("Télécharger le rapport du tableau de bord (PDF)", pdf.dashboard_pdf(df, alerts),
